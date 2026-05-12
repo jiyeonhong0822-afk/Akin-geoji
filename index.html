@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>아낀거지</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap');
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body { background: #0f0f0f !important; }
+  body { font-family: 'Noto Sans KR', 'Apple SD Gothic Neo', sans-serif; color: #fff; max-width: 480px; margin: 0 auto; min-height: 100vh; overflow-x: hidden; }
+  input, textarea { font-family: inherit; outline: none; -webkit-appearance: none; }
+  button { font-family: inherit; cursor: pointer; border: none; }
+  ::-webkit-scrollbar { width: 0; }
+  .page { display: none; padding-bottom: 120px; animation: fi 0.25s ease; }
+  .page.active { display: block; }
+  @keyframes fi { from{opacity:0;transform:translateY(10px);}to{opacity:1;transform:translateY(0);} }
+  .header { padding: 52px 24px 0; }
+  .section { padding: 0 24px; }
+  .item-card { background:#161616; border:1px solid #222; border-radius:20px; margin-bottom:12px; overflow:hidden; display:flex; align-items:center; cursor:pointer; transition:transform 0.15s; }
+  .item-card:active { transform:scale(0.97); }
+  .item-thumb { width:90px; height:90px; flex-shrink:0; background:#1a1a1a; overflow:hidden; display:flex; align-items:center; justify-content:center; font-size:28px; }
+  .item-thumb img { width:100%; height:100%; object-fit:cover; }
+  .item-info { padding:14px 16px; flex:1; min-width:0; }
+  .chip { display:inline-flex; align-items:center; padding:4px 12px; border-radius:20px; font-size:12px; font-weight:700; }
+  .field { margin-bottom:14px; }
+  .field label { font-size:12px; font-weight:700; color:#666; letter-spacing:1px; display:block; margin-bottom:8px; }
+  .field input, .field textarea { width:100%; background:#161616; border:1px solid #2a2a2a; border-radius:14px; padding:14px 16px; color:#fff; font-size:15px; font-weight:500; font-family:inherit; }
+  .field textarea { resize:none; }
+  .field input::placeholder, .field textarea::placeholder { color:#444; }
+  .btn-primary { width:100%; border-radius:16px; padding:18px; font-size:16px; font-weight:900; color:#fff; }
+  .btn-sm { background:#1a1a1a; border:1px solid #2a2a2a; border-radius:12px; padding:8px 14px; color:#aaa; font-size:13px; font-weight:700; }
+  .fab { position:fixed; bottom:30px; left:50%; transform:translateX(-50%); background:#ef4444; color:#fff; border-radius:50px; padding:16px 32px; font-size:15px; font-weight:900; box-shadow:0 8px 32px rgba(239,68,68,0.4); display:flex; align-items:center; gap:8px; max-width:440px; width:calc(100% - 48px); justify-content:center; }
+  .cat-btn { padding:8px 14px; border-radius:20px; font-size:13px; font-weight:700; background:#1a1a1a; color:#666; border:1px solid #2a2a2a; margin:0 6px 6px 0; transition:all 0.15s; }
+  .cat-btn.on { background:#ef4444; color:#fff; border-color:#ef4444; }
+  .img-upload { background:#161616; border:2px dashed #2a2a2a; border-radius:20px; aspect-ratio:1/1; width:100%; display:flex; align-items:center; justify-content:center; cursor:pointer; overflow:hidden; margin-bottom:16px; }
+  .img-upload img { width:100%; height:100%; object-fit:contain; }
+  .img-placeholder { text-align:center; color:#444; }
+  .stat-card { background:linear-gradient(135deg,#1a1a1a,#222); border:1px solid #2a2a2a; border-radius:20px; padding:20px; }
+  .pbar { height:6px; background:#222; border-radius:3px; overflow:hidden; margin-top:10px; }
+  .pfill { height:100%; border-radius:3px; }
+  #toast { position:fixed; bottom:90px; left:50%; transform:translateX(-50%); padding:12px 22px; border-radius:50px; font-size:14px; font-weight:700; z-index:9999; white-space:nowrap; box-shadow:0 8px 30px rgba(0,0,0,0.4); display:none; }
+  .filter-tabs { display:flex; gap:8px; padding:20px 24px 0; }
+  .filter-tab { padding:7px 14px; border-radius:20px; font-size:12px; font-weight:700; background:#1a1a1a; color:#666; border:1px solid #2a2a2a; cursor:pointer; flex:1; }
+  .filter-tab.first { flex:0 0 auto; }
+  .filter-tab.on { background:#fff; color:#000; border-color:#fff; }
+  .stat-mini { border-radius:16px; padding:16px; }
+  .reason-box { border-radius:16px; padding:16px; margin-bottom:12px; }
+</style>
+</head>
+<body>
+
+<div id="toast"></div>
+
+<!-- HOME -->
+
+<div id="page-home" class="page active">
+  <div class="header">
+    <div style="display:flex;justify-content:space-between;align-items:center;">
+      <div>
+        <div style="font-size:11px;font-weight:700;color:#666;letter-spacing:3px;text-transform:uppercase;margin-bottom:6px;">Spending Guard</div>
+        <h1 style="font-size:36px;font-weight:900;line-height:1.1;letter-spacing:-1px;"><span style="color:#fbbf24;">아낀</span><span style="color:#4ade80;">거지</span></h1>
+      </div>
+      <button class="btn-sm" onclick="goPage('stats')">📊 통계</button>
+    </div>
+    <div style="margin-top:20px;display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+      <div class="stat-mini" style="background:linear-gradient(135deg,#052e16,#14532d);border:1px solid #166534;">
+        <div style="font-size:11px;color:#86efac;font-weight:700;letter-spacing:1px;margin-bottom:4px;">이번 주 절약</div>
+        <div id="week-saved" style="font-size:22px;font-weight:900;color:#4ade80;">0원</div>
+      </div>
+      <div class="stat-mini" style="background:linear-gradient(135deg,#1c1917,#292524);border:1px solid #2a2a2a;">
+        <div style="font-size:11px;color:#a8a29e;font-weight:700;letter-spacing:1px;margin-bottom:4px;">이번 달 절약</div>
+        <div id="month-saved" style="font-size:22px;font-weight:900;color:#fbbf24;">0원</div>
+      </div>
+    </div>
+  </div>
+  <div class="filter-tabs">
+    <button class="filter-tab first on" onclick="setFilter('all',this)">전체</button>
+    <button class="filter-tab" onclick="setFilter('pending',this)">고민중</button>
+    <button class="filter-tab" onclick="setFilter('saved',this)">안 샀어요</button>
+    <button class="filter-tab" onclick="setFilter('bought',this)">샀어요</button>
+  </div>
+  <div class="section" style="padding-top:16px;"><div id="item-list"></div></div>
+  <button class="fab" onclick="goAdd()"><span style="font-size:20px;">+</span> 위시템 추가하기</button>
+</div>
+
+<!-- ADD -->
+
+<div id="page-add" class="page">
+  <div class="header" style="display:flex;align-items:center;gap:16px;padding-bottom:24px;">
+    <button class="btn-sm" onclick="goPage('home')">← 뒤로</button>
+    <h2 style="font-size:20px;font-weight:900;">위시템 추가</h2>
+  </div>
+  <div class="section">
+    <div class="img-upload" id="add-img-box" onclick="document.getElementById('add-img-input').click()">
+      <div class="img-placeholder"><div style="font-size:36px;margin-bottom:8px;">📷</div><div style="font-size:13px;font-weight:600;">사진 추가하기</div></div>
+    </div>
+    <input id="add-img-input" type="file" accept="image/*" style="display:none" onchange="handleImg(event,'add')">
+    <div class="field"><label>이름 *</label><input id="add-name" type="text" placeholder="ex. 에어팟 맥스"></div>
+    <div class="field"><label>가격 *</label><input id="add-price" type="text" inputmode="numeric" placeholder="ex. 749000" oninput="this.value=this.value.replace(/[^0-9]/g,'')"></div>
+    <div class="field"><label>링크</label><input id="add-link" type="text" placeholder="https://..."></div>
+    <div class="field"><label>카테고리</label><div id="add-cats" style="display:flex;flex-wrap:wrap;"></div></div>
+    <div class="field"><label>사고 싶은 이유</label><textarea id="add-want" rows="3" placeholder="왜 사고 싶어요?"></textarea></div>
+    <div class="field">
+      <label style="color:#4ade80;">🛡️ 안 사야 하는 이유</label>
+      <textarea id="add-dont" rows="3" placeholder="참아야 할 이유를 써두면 도움이 돼요!" style="background:#0d2015;border-color:#166534;color:#86efac;"></textarea>
+    </div>
+    <button class="btn-primary" style="background:#ef4444;box-shadow:0 4px 20px rgba(239,68,68,0.3);margin-bottom:20px;" onclick="submitAdd()">추가하기</button>
+  </div>
+</div>
+
+<!-- EDIT -->
+
+<div id="page-edit" class="page">
+  <div class="header" style="display:flex;align-items:center;gap:16px;padding-bottom:24px;">
+    <button class="btn-sm" onclick="goPage('detail')">← 취소</button>
+    <h2 style="font-size:20px;font-weight:900;">위시템 수정</h2>
+  </div>
+  <div class="section">
+    <div class="img-upload" id="edit-img-box" onclick="document.getElementById('edit-img-input').click()">
+      <div class="img-placeholder"><div style="font-size:36px;margin-bottom:8px;">📷</div><div style="font-size:13px;font-weight:600;">사진 추가하기</div></div>
+    </div>
+    <input id="edit-img-input" type="file" accept="image/*" style="display:none" onchange="handleImg(event,'edit')">
+    <div class="field"><label>이름 *</label><input id="edit-name" type="text" placeholder="ex. 에어팟 맥스"></div>
+    <div class="field"><label>가격 *</label><input id="edit-price" type="text" inputmode="numeric" placeholder="ex. 749000" oninput="this.value=this.value.replace(/[^0-9]/g,'')"></div>
+    <div class="field"><label>링크</label><input id="edit-link" type="text" placeholder="https://..."></div>
+    <div class="field"><label>카테고리</label><div id="edit-cats" style="display:flex;flex-wrap:wrap;"></div></div>
+    <div class="field"><label>사고 싶은 이유</label><textarea id="edit-want" rows="3" placeholder="왜 사고 싶어요?"></textarea></div>
+    <div class="field">
+      <label style="color:#4ade80;">🛡️ 안 사야 하는 이유</label>
+      <textarea id="edit-dont" rows="3" placeholder="참아야 할 이유를 써두면 도움이 돼요!" style="background:#0d2015;border-color:#166534;color:#86efac;"></textarea>
+    </div>
+    <button class="btn-primary" style="background:#60a5fa;box-shadow:0 4px 20px rgba(96,165,250,0.3);margin-bottom:20px;" onclick="submitEdit()">수정 저장하기</button>
+  </div>
+</div>
+
+<!-- DETAIL -->
+
+<div id="page-detail" class="page">
+  <div class="header" style="display:flex;align-items:center;gap:12px;padding-bottom:20px;">
+    <button class="btn-sm" onclick="goPage('home')">← 뒤로</button>
+    <h2 id="detail-title" style="font-size:17px;font-weight:900;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;"></h2>
+    <button class="btn-sm" style="color:#60a5fa;" onclick="goEdit()">수정</button>
+    <button class="btn-sm" style="color:#ef4444;" onclick="deleteItem()">삭제</button>
+  </div>
+  <div class="section">
+    <div id="detail-img" style="border-radius:20px;overflow:hidden;height:220px;background:#1a1a1a;margin-bottom:20px;display:flex;align-items:center;justify-content:center;font-size:64px;"></div>
+    <div style="display:flex;gap:8px;margin-bottom:16px;align-items:center;">
+      <span id="detail-status-chip" class="chip"></span>
+      <span id="detail-cat" style="font-size:12px;color:#555;"></span>
+      <span id="detail-date" style="font-size:12px;color:#444;margin-left:auto;"></span>
+    </div>
+    <h2 id="detail-name" style="font-size:24px;font-weight:900;margin-bottom:8px;"></h2>
+    <div id="detail-price" style="font-size:28px;font-weight:900;color:#fbbf24;margin-bottom:20px;"></div>
+    <div id="detail-link-box"></div>
+    <div id="detail-want-box"></div>
+    <div id="detail-dont-box"></div>
+    <div id="detail-actions"></div>
+  </div>
+</div>
+
+<!-- STATS -->
+
+<div id="page-stats" class="page">
+  <div class="header" style="display:flex;align-items:center;gap:16px;padding-bottom:28px;">
+    <button class="btn-sm" onclick="goPage('home')">← 뒤로</button>
+    <h2 style="font-size:20px;font-weight:900;">절약 통계</h2>
+  </div>
+  <div class="section">
+    <div style="display:flex;background:#161616;border-radius:14px;padding:4px;margin-bottom:24px;border:1px solid #2a2a2a;">
+      <button id="tab-week" onclick="setStatsPeriod('week')" style="flex:1;padding:10px;border-radius:10px;font-size:13px;font-weight:700;background:#fff;color:#000;">이번 주</button>
+      <button id="tab-month" onclick="setStatsPeriod('month')" style="flex:1;padding:10px;border-radius:10px;font-size:13px;font-weight:700;background:transparent;color:#555;">이번 달</button>
+      <button id="tab-all" onclick="setStatsPeriod('all')" style="flex:1;padding:10px;border-radius:10px;font-size:13px;font-weight:700;background:transparent;color:#555;">전체</button>
+    </div>
+    <div id="stats-content"></div>
+  </div>
+</div>
+
+<script>
+const CATS = ["패션","전자기기","음식","뷰티","취미","생활용품","기타"];
+const SL = {pending:"고민중",saved:"안 샀어요",bought:"샀어요"};
+const SC = {pending:"#f59e0b",saved:"#10b981",bought:"#ef4444"};
+const KEY = "akin_v3";
+
+let items=[], currentFilter="all", currentItem=null, statsPeriod="week", addImgData=null, editImgData=null, addCat="기타", editCat="기타";
+
+function save(){try{localStorage.setItem(KEY,JSON.stringify(items));}catch{try{localStorage.setItem(KEY,JSON.stringify(items.map(it=>({...it,image:null}))));}catch{}}}
+function load(){try{const r=localStorage.getItem(KEY);items=r?JSON.parse(r):[];}catch{items=[];}}
+function today(){return new Date().toISOString().slice(0,10);}
+function weekKey(d){const dt=new Date(d),day=dt.getDay(),mon=new Date(dt.setDate(dt.getDate()-day+(day===0?-6:1)));return mon.toISOString().slice(0,10);}
+function monthKey(d){return d.slice(0,7);}
+function krw(n){return(n||0).toLocaleString("ko-KR")+"원";}
+
+function toast(msg,err=false){
+  const el=document.getElementById("toast");
+  el.textContent=msg; el.style.background=err?"#ef4444":"#10b981"; el.style.display="block";
+  setTimeout(()=>{el.style.display="none";},2500);
+}
+
+function goPage(name){
+  document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));
+  document.getElementById("page-"+name).classList.add("active");
+  window.scrollTo(0,0);
+  if(name==="home")renderHome();
+  if(name==="stats")renderStats();
+  if(name==="detail")renderDetail();
+}
+
+function renderCats(id,sel,cb){
+  const el=document.getElementById(id); el.innerHTML="";
+  CATS.forEach(cat=>{
+    const btn=document.createElement("button");
+    btn.className="cat-btn"+(cat===sel?" on":""); btn.textContent=cat;
+    btn.onclick=()=>{el.querySelectorAll(".cat-btn").forEach(b=>b.classList.remove("on"));btn.classList.add("on");cb(cat);};
+    el.appendChild(btn);
+  });
+}
+
+function compressImage(dataUrl){
+  return new Promise(resolve=>{
+    const img=new Image();
+    img.onload=()=>{
+      const c=document.createElement("canvas"),s=Math.min(1,600/Math.max(img.width,img.height));
+      c.width=img.width*s;c.height=img.height*s;c.getContext("2d").drawImage(img,0,0,c.width,c.height);
+      resolve(c.toDataURL("image/jpeg",0.7));
+    };img.src=dataUrl;
+  });
+}
+
+function handleImg(e,mode){
+  const file=e.target.files[0];if(!file)return;
+  const reader=new FileReader();
+  reader.onload=async(ev)=>{
+    const compressed=await compressImage(ev.target.result);
+    if(mode==="add"){addImgData=compressed;document.getElementById("add-img-box").innerHTML=`<img src="${compressed}">`;}
+    else{editImgData=compressed;document.getElementById("edit-img-box").innerHTML=`<img src="${compressed}">`;}
+  };
+  reader.readAsDataURL(file);
+}
+
+function goAdd(){
+  addImgData=null;addCat="기타";
+  ["add-name","add-price","add-link","add-want","add-dont"].forEach(id=>document.getElementById(id).value="");
+  document.getElementById("add-img-box").innerHTML=`<div class="img-placeholder"><div style="font-size:36px;margin-bottom:8px;">📷</div><div style="font-size:13px;font-weight:600;">사진 추가하기</div></div>`;
+  document.getElementById("add-img-input").value="";
+  renderCats("add-cats","기타",v=>{addCat=v;});
+  goPage("add");
+}
+
+function renderHome(){
+  const now=today(),wk=weekKey(now),mo=monthKey(now);
+  const ws=items.filter(it=>it.status==="saved"&&weekKey(it.decidedAt||it.createdAt)===wk);
+  const ms=items.filter(it=>it.status==="saved"&&monthKey(it.decidedAt||it.createdAt)===mo);
+  document.getElementById("week-saved").textContent=krw(ws.reduce((a,b)=>a+b.price,0));
+  document.getElementById("month-saved").textContent=krw(ms.reduce((a,b)=>a+b.price,0));
+  const filtered=currentFilter==="all"?items:items.filter(it=>it.status===currentFilter);
+  const list=document.getElementById("item-list");
+  if(!filtered.length){list.innerHTML=`<div style="text-align:center;padding:60px 0;color:#444;"><div style="font-size:48px;margin-bottom:12px;">🛒</div><div style="font-size:15px;font-weight:500;">아직 위시템이 없어요</div><div style="font-size:13px;color:#333;margin-top:6px;">사고 싶은 걸 추가해보세요!</div></div>`;return;}
+  list.innerHTML=filtered.map(it=>`
+    <div class="item-card" onclick="openDetail('${it.id}')">
+      <div class="item-thumb">${it.image?`<img src="${it.image}">`:"🛍️"}</div>
+      <div class="item-info">
+        <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px;">
+          <span class="chip" style="background:${SC[it.status]}22;color:${SC[it.status]};">${SL[it.status]}</span>
+          <span style="font-size:11px;color:#444;">${it.category||""}</span>
+        </div>
+        <div style="font-size:15px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${it.name}</div>
+        <div style="font-size:17px;font-weight:900;color:${it.status==="saved"?"#4ade80":it.status==="bought"?"#ef4444":"#fbbf24"};margin-top:2px;">${krw(it.price)}</div>
+      </div>
+      <div style="padding:0 16px;color:#333;font-size:18px;">›</div>
+    </div>`).join("");
+}
+
+function setFilter(f,btn){
+  currentFilter=f;
+  document.querySelectorAll(".filter-tab").forEach(b=>b.classList.remove("on"));
+  btn.classList.add("on"); renderHome();
+}
+
+function openDetail(id){currentItem=items.find(it=>it.id===id);goPage("detail");}
+
+function renderDetail(){
+  const it=currentItem;if(!it)return;
+  document.getElementById("detail-title").textContent=it.name;
+  document.getElementById("detail-img").innerHTML=it.image?`<img src="${it.image}" style="width:100%;height:100%;object-fit:contain;">`:"🛍️";
+  const chip=document.getElementById("detail-status-chip");
+  chip.textContent=SL[it.status];chip.style.background=SC[it.status]+"22";chip.style.color=SC[it.status];
+  document.getElementById("detail-cat").textContent=it.category||"";
+  document.getElementById("detail-date").textContent=it.createdAt||"";
+  document.getElementById("detail-name").textContent=it.name;
+  document.getElementById("detail-price").textContent=krw(it.price);
+  document.getElementById("detail-link-box").innerHTML=it.link?`<a href="${it.link}" target="_blank" style="display:block;background:#161616;border:1px solid #2a2a2a;border-radius:14px;padding:12px 16px;color:#60a5fa;font-size:13px;margin-bottom:16px;text-decoration:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">🔗 ${it.link}</a>`:"";
+  document.getElementById("detail-want-box").innerHTML=it.wantReason?`<div class="reason-box" style="background:#1a1a1a;border:1px solid #2a2a2a;"><div style="font-size:12px;font-weight:700;color:#f59e0b;margin-bottom:8px;">🤩 사고 싶은 이유</div><div style="font-size:14px;color:#ccc;line-height:1.6;">${it.wantReason}</div></div>`:"";
+  document.getElementById("detail-dont-box").innerHTML=it.dontBuyReason?`<div class="reason-box" style="background:#0d2015;border:1px solid #166534;"><div style="font-size:12px;font-weight:700;color:#4ade80;margin-bottom:8px;">🛡️ 안 사야 하는 이유</div><div style="font-size:14px;color:#86efac;line-height:1.6;">${it.dontBuyReason}</div></div>`:"";
+  document.getElementById("detail-actions").innerHTML=it.status==="pending"
+    ?`<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;"><button onclick="decide('saved')" style="background:linear-gradient(135deg,#059669,#10b981);color:#fff;border-radius:16px;padding:18px;font-size:15px;font-weight:900;box-shadow:0 4px 20px rgba(16,185,129,0.3);">💪 참았어요!</button><button onclick="decide('bought')" style="background:#1a1a1a;border:1px solid #ef4444;color:#ef4444;border-radius:16px;padding:18px;font-size:15px;font-weight:900;">😅 샀어요</button></div>`
+    :`<div style="background:${it.status==="saved"?"#0d2015":"#1a0a0a"};border:1px solid ${it.status==="saved"?"#166534":"#7f1d1d"};border-radius:16px;padding:20px;text-align:center;"><div style="font-size:32px;margin-bottom:8px;">${it.status==="saved"?"🎉":"😅"}</div><div style="font-size:15px;font-weight:700;color:${it.status==="saved"?"#4ade80":"#ef4444"};">${it.status==="saved"?krw(it.price)+" 절약!":krw(it.price)+" 지출"}</div>${it.decidedAt?`<div style="font-size:12px;color:#555;margin-top:4px;">${it.decidedAt}</div>`:""}<button onclick="decide('${it.status==="saved"?"bought":"saved"}')" style="margin-top:14px;background:transparent;border:1px solid #333;border-radius:10px;padding:8px 16px;color:#555;font-size:12px;">결정 바꾸기</button></div>`;
+}
+
+function decide(status){
+  if(!currentItem)return;
+  currentItem={...currentItem,status,decidedAt:today()};
+  items=items.map(it=>it.id===currentItem.id?currentItem:it);
+  save();renderDetail();
+  toast(status==="saved"?"안 샀다! 참 잘했어요 🎉":"샀군요... 다음엔 참아봐요 😅");
+}
+
+function deleteItem(){
+  if(!currentItem)return;
+  items=items.filter(it=>it.id!==currentItem.id);
+  save();currentItem=null;goPage("home");toast("삭제했어요");
+}
+
+function goEdit(){
+  const it=currentItem;if(!it)return;
+  editImgData=it.image||null;editCat=it.category||"기타";
+  document.getElementById("edit-name").value=it.name||"";
+  document.getElementById("edit-price").value=it.price||"";
+  document.getElementById("edit-link").value=it.link||"";
+  document.getElementById("edit-want").value=it.wantReason||"";
+  document.getElementById("edit-dont").value=it.dontBuyReason||"";
+  document.getElementById("edit-img-box").innerHTML=editImgData?`<img src="${editImgData}">`:`<div class="img-placeholder"><div style="font-size:36px;margin-bottom:8px;">📷</div><div style="font-size:13px;font-weight:600;">사진 추가하기</div></div>`;
+  document.getElementById("edit-img-input").value="";
+  renderCats("edit-cats",editCat,v=>{editCat=v;});
+  goPage("edit");
+}
+
+function submitAdd(){
+  const name=document.getElementById("add-name").value.trim();
+  const price=parseInt(document.getElementById("add-price").value)||0;
+  if(!name||!price){toast("이름과 가격은 필수예요!",true);return;}
+  items=[{id:Date.now().toString(),name,price,link:document.getElementById("add-link").value.trim(),image:addImgData,wantReason:document.getElementById("add-want").value.trim(),dontBuyReason:document.getElementById("add-dont").value.trim(),category:addCat,status:"pending",createdAt:today(),decidedAt:null},...items];
+  save();goPage("home");toast("위시템 추가 완료! 참아보자 💪");
+}
+
+function submitEdit(){
+  const name=document.getElementById("edit-name").value.trim();
+  const price=parseInt(document.getElementById("edit-price").value)||0;
+  if(!name||!price){toast("이름과 가격은 필수예요!",true);return;}
+  currentItem={...currentItem,name,price,link:document.getElementById("edit-link").value.trim(),image:editImgData,wantReason:document.getElementById("edit-want").value.trim(),dontBuyReason:document.getElementById("edit-dont").value.trim(),category:editCat};
+  items=items.map(it=>it.id===currentItem.id?currentItem:it);
+  save();goPage("detail");toast("수정 완료! ✏️");
+}
+
+function setStatsPeriod(p){
+  statsPeriod=p;
+  ["week","month","all"].forEach(t=>{const b=document.getElementById("tab-"+t);b.style.background=t===p?"#fff":"transparent";b.style.color=t===p?"#000":"#555";});
+  renderStats();
+}
+
+function renderStats(){
+  const now=today(),wk=weekKey(now),mo=monthKey(now);
+  const saved=items.filter(it=>it.status==="saved"),bought=items.filter(it=>it.status==="bought");
+  let ps,pb;
+  if(statsPeriod==="week"){ps=saved.filter(it=>weekKey(it.decidedAt||it.createdAt)===wk);pb=bought.filter(it=>weekKey(it.decidedAt||it.createdAt)===wk);}
+  else if(statsPeriod==="month"){ps=saved.filter(it=>monthKey(it.decidedAt||it.createdAt)===mo);pb=bought.filter(it=>monthKey(it.decidedAt||it.createdAt)===mo);}
+  else{ps=saved;pb=bought;}
+  const psa=ps.reduce((a,b)=>a+b.price,0),pba=pb.reduce((a,b)=>a+b.price,0),total=psa+pba,rate=total>0?Math.round((psa/total)*100):0;
+  const catBars=CATS.map(cat=>{const ca=ps.filter(it=>it.category===cat).reduce((a,b)=>a+b.price,0);if(!ca)return"";return`<div style="margin-bottom:12px;"><div style="display:flex;justify-content:space-between;margin-bottom:6px;"><span style="font-size:13px;font-weight:600;">${cat}</span><span style="font-size:13px;font-weight:700;color:#4ade80;">${krw(ca)}</span></div><div class="pbar"><div class="pfill" style="width:${(ca/psa)*100}%;background:linear-gradient(90deg,#059669,#10b981);"></div></div></div>`;}).join("");
+  const savedList=ps.map(it=>`<div class="item-card" onclick="openDetail('${it.id}')" style="border-color:#1a3a2a;"><div class="item-thumb" style="width:60px;height:60px;">${it.image?`<img src="${it.image}">`:"🛍️"}</div><div class="item-info"><div style="font-size:14px;font-weight:700;">${it.name}</div><div style="font-size:12px;color:#555;">${it.decidedAt||it.createdAt}</div></div><div style="padding:0 16px;font-size:15px;font-weight:900;color:#4ade80;">${krw(it.price)}</div></div>`).join("");
+  document.getElementById("stats-content").innerHTML=`
+    <div style="background:linear-gradient(135deg,#052e16,#14532d);border:1px solid #166534;border-radius:24px;padding:28px;text-align:center;margin-bottom:16px;">
+      <div style="font-size:13px;color:#86efac;font-weight:700;letter-spacing:1px;margin-bottom:8px;">💰 절약한 금액</div>
+      <div style="font-size:42px;font-weight:900;color:#4ade80;letter-spacing:-1px;">${krw(psa)}</div>
+      <div style="font-size:13px;color:#4ade80;opacity:0.6;margin-top:4px;">${ps.length}개 참음</div>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px;">
+      <div class="stat-card"><div style="font-size:11px;color:#ef4444;font-weight:700;letter-spacing:1px;margin-bottom:8px;">😅 지출한 금액</div><div style="font-size:22px;font-weight:900;color:#ef4444;">${krw(pba)}</div><div style="font-size:12px;color:#555;margin-top:2px;">${pb.length}개 구매</div></div>
+      <div class="stat-card"><div style="font-size:11px;color:#60a5fa;font-weight:700;letter-spacing:1px;margin-bottom:8px;">🎯 절제율</div><div style="font-size:22px;font-weight:900;color:#60a5fa;">${rate}%</div><div class="pbar"><div class="pfill" style="width:${rate}%;background:linear-gradient(90deg,#3b82f6,#60a5fa);"></div></div></div>
+    </div>
+    ${ps.length>0?`<div class="stat-card" style="margin-bottom:16px;"><div style="font-size:12px;font-weight:700;color:#666;letter-spacing:1px;margin-bottom:16px;">카테고리별 절약</div>${catBars}</div>`:""}
+    ${ps.length>0?`<div><div style="font-size:12px;font-weight:700;color:#666;letter-spacing:1px;margin-bottom:12px;">참은 위시템들 🏆</div>${savedList}</div>`:""}
+    ${ps.length===0&&pb.length===0?`<div style="text-align:center;padding:40px 0;color:#444;"><div style="font-size:40px;margin-bottom:12px;">📊</div><div style="font-size:14px;">아직 데이터가 없어요</div></div>`:""}`;
+}
+
+load();renderHome();
+</script>
+
+</body>
+</html>
