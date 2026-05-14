@@ -47,11 +47,34 @@
   .filter-tab.on { background:#fff; color:#000; border-color:#fff; }
   .stat-mini { border-radius:16px; padding:16px; }
   .reason-box { border-radius:16px; padding:16px; margin-bottom:12px; }
+  /* 공유 모달 */
+  .modal-bg { position:fixed; inset:0; background:rgba(0,0,0,0.7); z-index:1000; display:none; align-items:flex-end; justify-content:center; }
+  .modal-bg.active { display:flex; }
+  .modal { background:#1a1a1a; border-radius:24px 24px 0 0; padding:28px 24px 48px; width:100%; max-width:480px; animation: slideUp 0.3s ease; }
+  @keyframes slideUp { from{transform:translateY(100%);}to{transform:translateY(0);} }
+  .share-link-box { background:#161616; border:1px solid #2a2a2a; border-radius:14px; padding:14px 16px; font-size:13px; color:#60a5fa; word-break:break-all; margin:16px 0; }
+  /* 읽기 전용 모드 */
+  .readonly-badge { background:#fbbf2422; color:#fbbf24; padding:4px 12px; border-radius:20px; font-size:12px; font-weight:700; display:inline-flex; }
 </style>
 </head>
 <body>
 
 <div id="toast"></div>
+
+<!-- 공유 모달 -->
+
+<div class="modal-bg" id="share-modal">
+  <div class="modal">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+      <h3 style="font-size:18px;font-weight:900;">내 위시리스트 공유</h3>
+      <button onclick="closeShareModal()" style="background:transparent;color:#666;font-size:20px;">✕</button>
+    </div>
+    <p style="font-size:13px;color:#666;margin-bottom:4px;">아래 링크를 친구에게 보내세요!</p>
+    <div class="share-link-box" id="share-link-text"></div>
+    <button onclick="copyShareLink()" class="btn-primary" style="background:#4ade80;color:#000;font-weight:900;margin-bottom:12px;">🔗 링크 복사하기</button>
+    <p style="font-size:11px;color:#444;text-align:center;">친구는 내 위시템을 볼 수만 있어요</p>
+  </div>
+</div>
 
 <!-- HOME -->
 
@@ -62,7 +85,10 @@
         <div style="font-size:11px;font-weight:700;color:#666;letter-spacing:3px;text-transform:uppercase;margin-bottom:6px;">Spending Guard</div>
         <h1 style="font-size:36px;font-weight:900;line-height:1.1;letter-spacing:-1px;"><span style="color:#fbbf24;">아낀</span><span style="color:#4ade80;">거지</span></h1>
       </div>
-      <button class="btn-sm" onclick="goPage('stats')">📊 통계</button>
+      <div style="display:flex;flex-direction:column;gap:6px;align-items:flex-end;">
+        <button class="btn-sm" onclick="goPage('stats')">📊 통계</button>
+        <button class="btn-sm" style="color:#4ade80;" onclick="openShareModal()">🔗 공유하기</button>
+      </div>
     </div>
     <div style="margin-top:20px;display:grid;grid-template-columns:1fr 1fr;gap:12px;">
       <div class="stat-mini" style="background:linear-gradient(135deg,#052e16,#14532d);border:1px solid #166534;">
@@ -82,7 +108,7 @@
     <button class="filter-tab" onclick="setFilter('bought',this)">샀어요</button>
   </div>
   <div class="section" style="padding-top:16px;"><div id="item-list"></div></div>
-  <button class="fab" onclick="goAdd()"><span style="font-size:20px;">+</span> 위시템 추가하기</button>
+  <button class="fab" id="fab-btn" onclick="goAdd()"><span style="font-size:20px;">+</span> 위시템 추가하기</button>
 </div>
 
 <!-- ADD -->
@@ -141,8 +167,8 @@
   <div class="header" style="display:flex;align-items:center;gap:12px;padding-bottom:20px;">
     <button class="btn-sm" onclick="goPage('home')">← 뒤로</button>
     <h2 id="detail-title" style="font-size:17px;font-weight:900;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;"></h2>
-    <button class="btn-sm" style="color:#60a5fa;" onclick="goEdit()">수정</button>
-    <button class="btn-sm" style="color:#ef4444;" onclick="deleteItem()">삭제</button>
+    <button id="detail-edit-btn" class="btn-sm" style="color:#60a5fa;" onclick="goEdit()">수정</button>
+    <button id="detail-del-btn" class="btn-sm" style="color:#ef4444;" onclick="deleteItem()">삭제</button>
   </div>
   <div class="section">
     <div id="detail-img" style="border-radius:20px;overflow:hidden;height:220px;background:#1a1a1a;margin-bottom:20px;display:flex;align-items:center;justify-content:center;font-size:64px;"></div>
@@ -178,36 +204,99 @@
 </div>
 
 <script>
+// ── Supabase 설정 ──
+const SUPABASE_URL = "https://aufcptzjnfmuhpfdgxds.supabase.co";
+const SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImF1ZmNwdHpqbmZtdWhwZmRneGRzIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzg3MzgzMzMsImV4cCI6MjA5NDMxNDMzM30.p90Rm2wcICTdFtUVJOMvnUzZrpB1AzIll786j0h6sVc";
+
+async function sbFetch(path, method="GET", body=null) {
+  const opts = { method, headers: { "apikey": SUPABASE_KEY, "Authorization": "Bearer " + SUPABASE_KEY, "Content-Type": "application/json", "Prefer": "return=representation" } };
+  if (body) opts.body = JSON.stringify(body);
+  const res = await fetch(SUPABASE_URL + "/rest/v1/" + path, opts);
+  if (!res.ok) return null;
+  const text = await res.text();
+  return text ? JSON.parse(text) : null;
+}
+
+// ── 상수 ──
 const CATS = ["패션","전자기기","음식","뷰티","취미","생활용품","기타"];
 const SL = {pending:"고민중",saved:"안 샀어요",bought:"샀어요"};
 const SC = {pending:"#f59e0b",saved:"#10b981",bought:"#ef4444"};
 const KEY = "akin_v3";
+const ID_KEY = "akin_user_id";
+const SHARE_KEY = "akin_share_code";
 
-let items=[], currentFilter="all", currentItem=null, statsPeriod="week", addImgData=null, editImgData=null, addCat="기타", editCat="기타";
+// ── 상태 ──
+let items=[], currentFilter="all", currentItem=null, statsPeriod="week";
+let addImgData=null, editImgData=null, addCat="기타", editCat="기타";
+let isReadOnly = false;
+let userId = localStorage.getItem(ID_KEY) || generateId();
+let shareCode = localStorage.getItem(SHARE_KEY) || generateShareCode();
 
-function save(){try{localStorage.setItem(KEY,JSON.stringify(items));}catch{try{localStorage.setItem(KEY,JSON.stringify(items.map(it=>({...it,image:null}))));}catch{}}}
-function load(){try{const r=localStorage.getItem(KEY);items=r?JSON.parse(r):[];}catch{items=[];}}
-function today(){return new Date().toISOString().slice(0,10);}
-function weekKey(d){const dt=new Date(d),day=dt.getDay(),mon=new Date(dt.setDate(dt.getDate()-day+(day===0?-6:1)));return mon.toISOString().slice(0,10);}
-function monthKey(d){return d.slice(0,7);}
-function krw(n){return(n||0).toLocaleString("ko-KR")+"원";}
+function generateId() { const id = "user_" + Math.random().toString(36).slice(2,10); localStorage.setItem(ID_KEY, id); return id; }
+function generateShareCode() { const code = Math.random().toString(36).slice(2,8).toUpperCase(); localStorage.setItem(SHARE_KEY, code); return code; }
 
-function toast(msg,err=false){
+// ── 로컬 저장 ──
+function saveLocal() { try { localStorage.setItem(KEY, JSON.stringify(items)); } catch { try { localStorage.setItem(KEY, JSON.stringify(items.map(it=>({...it,image:null})))); } catch{} } }
+function loadLocal() { try { const r=localStorage.getItem(KEY); items=r?JSON.parse(r):[]; } catch { items=[]; } }
+
+// ── Supabase 동기화 ──
+async function syncToSupabase() {
+  const existing = await sbFetch(`wishlists?id=eq.${userId}`);
+  const payload = { id: userId, share_code: shareCode, items: items.map(it => ({...it, image: null})) }; // 이미지 제외 (용량)
+  if (existing && existing.length > 0) {
+    await sbFetch(`wishlists?id=eq.${userId}`, "PATCH", { items: payload.items });
+  } else {
+    await sbFetch("wishlists", "POST", payload);
+  }
+}
+
+async function loadFromShareCode(code) {
+  const data = await sbFetch(`wishlists?share_code=eq.${code}`);
+  if (data && data.length > 0) return data[0].items;
+  return null;
+}
+
+// ── 공유 모달 ──
+async function openShareModal() {
+  await syncToSupabase();
+  const link = window.location.origin + window.location.pathname + "?share=" + shareCode;
+  document.getElementById("share-link-text").textContent = link;
+  document.getElementById("share-modal").classList.add("active");
+}
+
+function closeShareModal() { document.getElementById("share-modal").classList.remove("active"); }
+
+function copyShareLink() {
+  const link = document.getElementById("share-link-text").textContent;
+  navigator.clipboard.writeText(link).then(() => toast("링크 복사 완료! 🔗")).catch(() => {
+    const el = document.createElement("textarea");
+    el.value = link; document.body.appendChild(el); el.select(); document.execCommand("copy"); document.body.removeChild(el);
+    toast("링크 복사 완료! 🔗");
+  });
+}
+
+// ── 유틸 ──
+function today() { return new Date().toISOString().slice(0,10); }
+function weekKey(d) { const dt=new Date(d),day=dt.getDay(),mon=new Date(dt.setDate(dt.getDate()-day+(day===0?-6:1))); return mon.toISOString().slice(0,10); }
+function monthKey(d) { return d.slice(0,7); }
+function krw(n) { return (n||0).toLocaleString("ko-KR")+"원"; }
+
+function toast(msg, err=false) {
   const el=document.getElementById("toast");
   el.textContent=msg; el.style.background=err?"#ef4444":"#10b981"; el.style.display="block";
   setTimeout(()=>{el.style.display="none";},2500);
 }
 
-function goPage(name){
+function goPage(name) {
   document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));
   document.getElementById("page-"+name).classList.add("active");
   window.scrollTo(0,0);
-  if(name==="home")renderHome();
-  if(name==="stats")renderStats();
-  if(name==="detail")renderDetail();
+  if(name==="home") renderHome();
+  if(name==="stats") renderStats();
+  if(name==="detail") renderDetail();
 }
 
-function renderCats(id,sel,cb){
+function renderCats(id,sel,cb) {
   const el=document.getElementById(id); el.innerHTML="";
   CATS.forEach(cat=>{
     const btn=document.createElement("button");
@@ -217,19 +306,19 @@ function renderCats(id,sel,cb){
   });
 }
 
-function compressImage(dataUrl){
+function compressImage(dataUrl) {
   return new Promise(resolve=>{
     const img=new Image();
     img.onload=()=>{
       const c=document.createElement("canvas"),s=Math.min(1,600/Math.max(img.width,img.height));
-      c.width=img.width*s;c.height=img.height*s;c.getContext("2d").drawImage(img,0,0,c.width,c.height);
+      c.width=img.width*s; c.height=img.height*s; c.getContext("2d").drawImage(img,0,0,c.width,c.height);
       resolve(c.toDataURL("image/jpeg",0.7));
-    };img.src=dataUrl;
+    }; img.src=dataUrl;
   });
 }
 
-function handleImg(e,mode){
-  const file=e.target.files[0];if(!file)return;
+function handleImg(e,mode) {
+  const file=e.target.files[0]; if(!file)return;
   const reader=new FileReader();
   reader.onload=async(ev)=>{
     const compressed=await compressImage(ev.target.result);
@@ -239,8 +328,9 @@ function handleImg(e,mode){
   reader.readAsDataURL(file);
 }
 
-function goAdd(){
-  addImgData=null;addCat="기타";
+function goAdd() {
+  if(isReadOnly){toast("공유된 리스트는 수정할 수 없어요",true);return;}
+  addImgData=null; addCat="기타";
   ["add-name","add-price","add-link","add-want","add-dont"].forEach(id=>document.getElementById(id).value="");
   document.getElementById("add-img-box").innerHTML=`<div class="img-placeholder"><div style="font-size:36px;margin-bottom:8px;">📷</div><div style="font-size:13px;font-weight:600;">사진 추가하기</div></div>`;
   document.getElementById("add-img-input").value="";
@@ -248,15 +338,28 @@ function goAdd(){
   goPage("add");
 }
 
-function renderHome(){
-  const now=today(),wk=weekKey(now),mo=monthKey(now);
+function renderHome() {
+  const now=today(), wk=weekKey(now), mo=monthKey(now);
   const ws=items.filter(it=>it.status==="saved"&&weekKey(it.decidedAt||it.createdAt)===wk);
   const ms=items.filter(it=>it.status==="saved"&&monthKey(it.decidedAt||it.createdAt)===mo);
   document.getElementById("week-saved").textContent=krw(ws.reduce((a,b)=>a+b.price,0));
   document.getElementById("month-saved").textContent=krw(ms.reduce((a,b)=>a+b.price,0));
+
+  // 읽기 전용 배지
+  const title = document.querySelector("#page-home h1");
+  const badge = document.getElementById("readonly-badge");
+  if(isReadOnly && !badge) {
+    const b=document.createElement("div"); b.id="readonly-badge";
+    b.innerHTML=`<span class="readonly-badge" style="margin-top:8px;display:inline-flex;">👀 구경 중</span>`;
+    title.parentNode.insertBefore(b, title.nextSibling);
+  }
+
+  // FAB 숨기기 (읽기 전용)
+  document.getElementById("fab-btn").style.display = isReadOnly ? "none" : "flex";
+
   const filtered=currentFilter==="all"?items:items.filter(it=>it.status===currentFilter);
   const list=document.getElementById("item-list");
-  if(!filtered.length){list.innerHTML=`<div style="text-align:center;padding:60px 0;color:#444;"><div style="font-size:48px;margin-bottom:12px;">🛒</div><div style="font-size:15px;font-weight:500;">아직 위시템이 없어요</div><div style="font-size:13px;color:#333;margin-top:6px;">사고 싶은 걸 추가해보세요!</div></div>`;return;}
+  if(!filtered.length){list.innerHTML=`<div style="text-align:center;padding:60px 0;color:#444;"><div style="font-size:48px;margin-bottom:12px;">🛒</div><div style="font-size:15px;font-weight:500;">${isReadOnly?"위시템이 없어요":"아직 위시템이 없어요"}</div></div>`;return;}
   list.innerHTML=filtered.map(it=>`
     <div class="item-card" onclick="openDetail('${it.id}')">
       <div class="item-thumb">${it.image?`<img src="${it.image}">`:"🛍️"}</div>
@@ -272,20 +375,20 @@ function renderHome(){
     </div>`).join("");
 }
 
-function setFilter(f,btn){
+function setFilter(f,btn) {
   currentFilter=f;
   document.querySelectorAll(".filter-tab").forEach(b=>b.classList.remove("on"));
   btn.classList.add("on"); renderHome();
 }
 
-function openDetail(id){currentItem=items.find(it=>it.id===id);goPage("detail");}
+function openDetail(id) { currentItem=items.find(it=>it.id===id); goPage("detail"); }
 
-function renderDetail(){
-  const it=currentItem;if(!it)return;
+function renderDetail() {
+  const it=currentItem; if(!it)return;
   document.getElementById("detail-title").textContent=it.name;
   document.getElementById("detail-img").innerHTML=it.image?`<img src="${it.image}" style="width:100%;height:100%;object-fit:contain;">`:"🛍️";
   const chip=document.getElementById("detail-status-chip");
-  chip.textContent=SL[it.status];chip.style.background=SC[it.status]+"22";chip.style.color=SC[it.status];
+  chip.textContent=SL[it.status]; chip.style.background=SC[it.status]+"22"; chip.style.color=SC[it.status];
   document.getElementById("detail-cat").textContent=it.category||"";
   document.getElementById("detail-date").textContent=it.createdAt||"";
   document.getElementById("detail-name").textContent=it.name;
@@ -293,28 +396,33 @@ function renderDetail(){
   document.getElementById("detail-link-box").innerHTML=it.link?`<a href="${it.link}" target="_blank" style="display:block;background:#161616;border:1px solid #2a2a2a;border-radius:14px;padding:12px 16px;color:#60a5fa;font-size:13px;margin-bottom:16px;text-decoration:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">🔗 ${it.link}</a>`:"";
   document.getElementById("detail-want-box").innerHTML=it.wantReason?`<div class="reason-box" style="background:#1a1a1a;border:1px solid #2a2a2a;"><div style="font-size:12px;font-weight:700;color:#f59e0b;margin-bottom:8px;">🤩 사고 싶은 이유</div><div style="font-size:14px;color:#ccc;line-height:1.6;">${it.wantReason}</div></div>`:"";
   document.getElementById("detail-dont-box").innerHTML=it.dontBuyReason?`<div class="reason-box" style="background:#0d2015;border:1px solid #166534;"><div style="font-size:12px;font-weight:700;color:#4ade80;margin-bottom:8px;">🛡️ 안 사야 하는 이유</div><div style="font-size:14px;color:#86efac;line-height:1.6;">${it.dontBuyReason}</div></div>`:"";
-  document.getElementById("detail-actions").innerHTML=it.status==="pending"
+
+  // 읽기 전용이면 수정/삭제/결정 숨김
+  document.getElementById("detail-edit-btn").style.display = isReadOnly?"none":"";
+  document.getElementById("detail-del-btn").style.display = isReadOnly?"none":"";
+  document.getElementById("detail-actions").innerHTML = isReadOnly ? "" : (it.status==="pending"
     ?`<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;"><button onclick="decide('saved')" style="background:linear-gradient(135deg,#059669,#10b981);color:#fff;border-radius:16px;padding:18px;font-size:15px;font-weight:900;box-shadow:0 4px 20px rgba(16,185,129,0.3);">💪 참았어요!</button><button onclick="decide('bought')" style="background:#1a1a1a;border:1px solid #ef4444;color:#ef4444;border-radius:16px;padding:18px;font-size:15px;font-weight:900;">😅 샀어요</button></div>`
-    :`<div style="background:${it.status==="saved"?"#0d2015":"#1a0a0a"};border:1px solid ${it.status==="saved"?"#166534":"#7f1d1d"};border-radius:16px;padding:20px;text-align:center;"><div style="font-size:32px;margin-bottom:8px;">${it.status==="saved"?"🎉":"😅"}</div><div style="font-size:15px;font-weight:700;color:${it.status==="saved"?"#4ade80":"#ef4444"};">${it.status==="saved"?krw(it.price)+" 절약!":krw(it.price)+" 지출"}</div>${it.decidedAt?`<div style="font-size:12px;color:#555;margin-top:4px;">${it.decidedAt}</div>`:""}<button onclick="decide('${it.status==="saved"?"bought":"saved"}')" style="margin-top:14px;background:transparent;border:1px solid #333;border-radius:10px;padding:8px 16px;color:#555;font-size:12px;">결정 바꾸기</button></div>`;
+    :`<div style="background:${it.status==="saved"?"#0d2015":"#1a0a0a"};border:1px solid ${it.status==="saved"?"#166534":"#7f1d1d"};border-radius:16px;padding:20px;text-align:center;"><div style="font-size:32px;margin-bottom:8px;">${it.status==="saved"?"🎉":"😅"}</div><div style="font-size:15px;font-weight:700;color:${it.status==="saved"?"#4ade80":"#ef4444"};">${it.status==="saved"?krw(it.price)+" 절약!":krw(it.price)+" 지출"}</div>${it.decidedAt?`<div style="font-size:12px;color:#555;margin-top:4px;">${it.decidedAt}</div>`:""}<button onclick="decide('${it.status==="saved"?"bought":"saved"}')" style="margin-top:14px;background:transparent;border:1px solid #333;border-radius:10px;padding:8px 16px;color:#555;font-size:12px;">결정 바꾸기</button></div>`);
 }
 
-function decide(status){
-  if(!currentItem)return;
+function decide(status) {
+  if(!currentItem||isReadOnly)return;
   currentItem={...currentItem,status,decidedAt:today()};
   items=items.map(it=>it.id===currentItem.id?currentItem:it);
-  save();renderDetail();
+  saveLocal(); syncToSupabase(); renderDetail();
   toast(status==="saved"?"안 샀다! 참 잘했어요 🎉":"샀군요... 다음엔 참아봐요 😅");
 }
 
-function deleteItem(){
-  if(!currentItem)return;
+function deleteItem() {
+  if(!currentItem||isReadOnly)return;
   items=items.filter(it=>it.id!==currentItem.id);
-  save();currentItem=null;goPage("home");toast("삭제했어요");
+  saveLocal(); syncToSupabase(); currentItem=null; goPage("home"); toast("삭제했어요");
 }
 
-function goEdit(){
-  const it=currentItem;if(!it)return;
-  editImgData=it.image||null;editCat=it.category||"기타";
+function goEdit() {
+  if(isReadOnly)return;
+  const it=currentItem; if(!it)return;
+  editImgData=it.image||null; editCat=it.category||"기타";
   document.getElementById("edit-name").value=it.name||"";
   document.getElementById("edit-price").value=it.price||"";
   document.getElementById("edit-link").value=it.link||"";
@@ -326,30 +434,30 @@ function goEdit(){
   goPage("edit");
 }
 
-function submitAdd(){
+function submitAdd() {
   const name=document.getElementById("add-name").value.trim();
   const price=parseInt(document.getElementById("add-price").value)||0;
   if(!name||!price){toast("이름과 가격은 필수예요!",true);return;}
   items=[{id:Date.now().toString(),name,price,link:document.getElementById("add-link").value.trim(),image:addImgData,wantReason:document.getElementById("add-want").value.trim(),dontBuyReason:document.getElementById("add-dont").value.trim(),category:addCat,status:"pending",createdAt:today(),decidedAt:null},...items];
-  save();goPage("home");toast("위시템 추가 완료! 참아보자 💪");
+  saveLocal(); syncToSupabase(); goPage("home"); toast("위시템 추가 완료! 참아보자 💪");
 }
 
-function submitEdit(){
+function submitEdit() {
   const name=document.getElementById("edit-name").value.trim();
   const price=parseInt(document.getElementById("edit-price").value)||0;
   if(!name||!price){toast("이름과 가격은 필수예요!",true);return;}
   currentItem={...currentItem,name,price,link:document.getElementById("edit-link").value.trim(),image:editImgData,wantReason:document.getElementById("edit-want").value.trim(),dontBuyReason:document.getElementById("edit-dont").value.trim(),category:editCat};
   items=items.map(it=>it.id===currentItem.id?currentItem:it);
-  save();goPage("detail");toast("수정 완료! ✏️");
+  saveLocal(); syncToSupabase(); goPage("detail"); toast("수정 완료! ✏️");
 }
 
-function setStatsPeriod(p){
+function setStatsPeriod(p) {
   statsPeriod=p;
   ["week","month","all"].forEach(t=>{const b=document.getElementById("tab-"+t);b.style.background=t===p?"#fff":"transparent";b.style.color=t===p?"#000":"#555";});
   renderStats();
 }
 
-function renderStats(){
+function renderStats() {
   const now=today(),wk=weekKey(now),mo=monthKey(now);
   const saved=items.filter(it=>it.status==="saved"),bought=items.filter(it=>it.status==="bought");
   let ps,pb;
@@ -374,7 +482,31 @@ function renderStats(){
     ${ps.length===0&&pb.length===0?`<div style="text-align:center;padding:40px 0;color:#444;"><div style="font-size:40px;margin-bottom:12px;">📊</div><div style="font-size:14px;">아직 데이터가 없어요</div></div>`:""}`;
 }
 
-load();renderHome();
+// ── 초기화 ──
+async function init() {
+  const params = new URLSearchParams(window.location.search);
+  const shareParam = params.get("share");
+
+  if (shareParam) {
+    // 공유 링크로 접속한 경우
+    isReadOnly = true;
+    toast("👀 구경 모드로 보고 있어요");
+    const sharedItems = await loadFromShareCode(shareParam);
+    if (sharedItems) {
+      items = sharedItems;
+    } else {
+      toast("리스트를 찾을 수 없어요", true);
+    }
+    // 공유하기 버튼 숨김
+    document.querySelector("button[onclick='openShareModal()']").style.display = "none";
+  } else {
+    // 내 리스트
+    loadLocal();
+  }
+  renderHome();
+}
+
+init();
 </script>
 
 </body>
